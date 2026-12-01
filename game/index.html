@@ -2,20 +2,34 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Stormbreak Isle</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bamboo Hollow — Monsoon Survival</title>
 <style>
-  html, body { margin: 0; padding: 0; background: #0a0d1c; height: 100%; overflow: hidden; }
-  #wrap { width: 1280px; height: 720px; margin: 0 auto; position: relative; }
-  canvas { display: block; width: 1280px; height: 720px; image-rendering: auto; }
-  #title { position: absolute; left: -9999px; top: 0; }
+  html, body { margin: 0; padding: 0; background: #0c1a10; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; font-family: system-ui, sans-serif; }
+  #wrap { width: min(100vw, 1280px); }
+  canvas { display: block; width: 100%; height: auto; background: #2e6b3c; border-radius: 6px; }
+  #help { color: #cfe8cf; font-size: 13px; text-align: center; padding: 8px 4px 2px; line-height: 1.5; }
+  #help b { color: #ffe9a8; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <canvas id="game" width="1280" height="720"></canvas>
-  <div id="title">STORMBREAK ISLE</div>
+  <div id="help">
+    <b>BAMBOO HOLLOW</b> — survive 6 monsoon days in the bamboo grove.
+    <b>WASD</b> move · <b>E</b> gather · <b>R</b> eat a bamboo shoot · <b>Q</b> plant a shoot (food now, or a grove later) ·
+    <b>C</b> craft · <b>Space</b> poke a boar · <b>F</b> drink from the rain barrel · <b>1</b> drink ginger tonic.
+    By day, gather. By night, razorback boars charge and the river floods — fences, shelter and a raft keep you alive.
+  </div>
 </div>
-<script type="module" src="./src/main.js"></script>
+<script src="src/rng.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/state.js"></script>
+<script src="src/world.js"></script>
+<script src="src/render.js"></script>
+<script src="src/hud.js"></script>
+<script src="src/input.js"></script>
+<script src="src/main.js"></script>
 </body>
 </html>

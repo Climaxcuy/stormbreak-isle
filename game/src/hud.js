@@ -1,131 +1,144 @@
-// hud.js — one art style for HUD and world: storm grey, lightning violet,
-// lantern amber. Drawn big and chunky so it reads at 768x480.
-import { RECIPES, isNight, phaseName, dayCount } from './state.js';
+// BAMBOO HOLLOW - hud.js
+// Heads-up display: health & hunger bars, day counter, inventory strip,
+// contextual prompts, crafting menu, messages, end screens.
+'use strict';
+window.BH = window.BH || {};
 
-export function drawHud(ctx, w, W, H) {
-  const p = w.player;
-  // top-left panel: health + hunger
-  ctx.save();
-  ctx.fillStyle = 'rgba(12,14,24,0.78)';
-  roundRect(ctx, 14, 12, 314, 86, 10); ctx.fill();
-  ctx.strokeStyle = '#6b6f8e'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#e8e6df'; ctx.font = 'bold 15px monospace'; ctx.textAlign = 'left';
-  ctx.fillText('STORMBREAK ISLE', 26, 34);
-  bar(ctx, 26, 44, 180, 13, p.hp / 100, '#e5484d', '#3a1518', 'HP ' + Math.round(p.hp));
-  bar(ctx, 26, 64, 180, 13, p.hunger / 100, '#f5a524', '#3a2a10', 'FOOD ' + Math.round(p.hunger));
-  ctx.fillStyle = '#b9b4c9'; ctx.font = '12px monospace';
-  ctx.fillText('DAY ' + dayCount(w) + '  ' + phaseName(w), 214, 52);
-  ctx.fillText('STRIKES ' + w.strikes, 214, 70);
-  ctx.fillText('CROWS ' + w.crowsBeaten, 214, 86);
-
-  // top-right: objective
-  ctx.fillStyle = 'rgba(12,14,24,0.78)';
-  roundRect(ctx, W - 366, 12, 352, 52, 10); ctx.fill();
-  ctx.strokeStyle = '#6b6f8e'; ctx.stroke();
-  ctx.fillStyle = '#ffd166'; ctx.font = 'bold 12px monospace';
-  ctx.fillText('SURVIVE 3 DAYS: ROD + SHELTER + LANTERN', W - 354, 32);
-  ctx.fillStyle = '#cfcbe0'; ctx.font = '12px monospace';
-  ctx.fillText('WASD move · E gather · C craft · F eat', W - 354, 52);
-
-  // bottom-left: inventory
-  ctx.fillStyle = 'rgba(12,14,24,0.78)';
-  roundRect(ctx, 14, H - 66, 340, 52, 10); ctx.fill();
-  ctx.strokeStyle = '#6b6f8e'; ctx.stroke();
-  ctx.font = 'bold 14px monospace'; ctx.fillStyle = '#e8e6df';
-  const inv = p.inv;
-  ctx.fillText('WOOD ' + inv.wood + '   ORE ' + inv.ore + '   BERRY ' + inv.berry +
-    '   ROD ' + inv.rod + '   LANTERN ' + inv.lantern, 26, H - 34);
-
-  // bottom-right: craft menu
-  if (w.craftOpen) {
-    ctx.fillStyle = 'rgba(12,14,24,0.85)';
-    roundRect(ctx, W - 354, H - 158, 340, 144, 10); ctx.fill();
-    ctx.strokeStyle = '#8f7bd8'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 14px monospace';
-    ctx.fillText('CRAFT  [C]', W - 342, H - 132);
-    RECIPES.forEach((r, i) => {
-      const y = H - 108 + i * 34;
-      const afford = Object.keys(r.cost).every(k => (inv[k] || 0) >= r.cost[k]);
-      ctx.fillStyle = i === w.craftSel ? '#2c2350' : 'rgba(255,255,255,0.05)';
-      roundRect(ctx, W - 344, y - 16, 320, 28, 6); ctx.fill();
-      ctx.fillStyle = afford ? '#e8e6df' : '#8a86a0';
-      ctx.font = 'bold 13px monospace';
-      ctx.fillText((i === w.craftSel ? '> ' : '  ') + r.name + '  ' +
-        Object.entries(r.cost).map(([k, v]) => k.toUpperCase() + ' ' + v).join(' '),
-        W - 336, y + 3);
-    });
-  }
-
-  // message line
-  if (w.msgT > 0 || w.msg) {
-    ctx.fillStyle = 'rgba(12,14,24,0.78)';
-    const tw = ctx.measureText(w.msg).width + 24;
-    roundRect(ctx, (W - tw) / 2, H - 108, tw, 30, 8); ctx.fill();
-    ctx.fillStyle = '#ffd166'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(w.msg, W / 2, H - 88);
-    ctx.textAlign = 'left';
-  }
-
-  if (w.over) {
-    ctx.fillStyle = 'rgba(8,8,16,0.72)'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = w.won ? '#ffd166' : '#e5484d';
-    ctx.font = 'bold 44px monospace'; ctx.textAlign = 'center';
-    ctx.fillText(w.won ? 'STORMBREAK!' : 'THE STORM TOOK YOU', W / 2, H / 2 - 10);
-    ctx.fillStyle = '#e8e6df'; ctx.font = '20px monospace';
-    ctx.fillText('Day ' + w.day + ' · ' + w.strikes + ' strikes · ' + w.gathered + ' gathered · ' + w.crafted + ' crafted',
-      W / 2, H / 2 + 30);
-    ctx.textAlign = 'left';
-  }
-  ctx.restore();
+function bar(ctx, x, y, w, h, frac, fill, label, value) {
+  ctx.fillStyle = 'rgba(10,20,14,0.72)';
+  ctx.beginPath(); ctx.roundRect(x - 3, y - 3, w + 6, h + 6, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)';
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 4); ctx.fill();
+  ctx.fillStyle = fill;
+  if (frac > 0.005) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(6, w * frac), h, 4); ctx.fill(); }
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText(label + '  ' + value, x + 6, y + h - 3.5);
 }
 
-function bar(ctx, x, y, bw, bh, frac, fg, bg, label) {
-  ctx.fillStyle = bg; roundRect(ctx, x, y, bw, bh, 4); ctx.fill();
-  ctx.fillStyle = fg; if (frac > 0) { roundRect(ctx, x, y, bw * Math.max(0, Math.min(1, frac)), bh, 4); ctx.fill(); }
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace';
-  ctx.fillText(label, x + 6, y + 10);
-}
+const ITEM_LABEL = { shoot: 'Shoot', pole: 'Pole', stone: 'Stone', ginger: 'Ginger', vine: 'Vine' };
+const ITEM_COLOR = { shoot: '#ffe9a8', pole: '#d8f7b0', stone: '#dfe3e6', ginger: '#ffb27a', vine: '#a8e6a0' };
 
-export function roundRect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
-  ctx.closePath();
-}
-
-// Slanted rain, positions from the fixed clock so staged frames are identical.
-export function drawRain(ctx, w, W, H, t) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(180,190,230,0.5)';
-  ctx.lineWidth = 1.5;
-  const n = isNight(w) ? 170 : 90;
-  for (let i = 0; i < n; i++) {
-    const sx = ((i * 97.3 + t * 620) % (W + 120)) - 60;
-    const sy = ((i * 57.7 + t * 900) % (H + 60)) - 30;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy); ctx.lineTo(sx - 9, sy + 17);
-    ctx.stroke();
+BH.drawHud = function (ctx, s, W, H) {
+  const p = s.player;
+  // vitals
+  bar(ctx, 18, 16, 218, 17, p.hp / 100, p.hp > 30 ? '#e2543e' : '#ff2d1e', 'HEALTH', Math.ceil(p.hp));
+  bar(ctx, 18, 44, 218, 17, p.hunger / 100, '#e8a33d', 'HUNGER', Math.ceil(p.hunger));
+  if (p.tonic > 0) {
+    ctx.fillStyle = 'rgba(10,20,14,0.72)';
+    ctx.beginPath(); ctx.roundRect(15, 70, 150, 22, 7); ctx.fill();
+    ctx.fillStyle = '#ffb27a'; ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'left';
+    ctx.fillText('Ginger Tonic x' + p.tonic + '  [1]', 22, 85);
   }
-  ctx.restore();
-}
+  // day / phase / flood badge
+  const night = BH.isNight(s);
+  ctx.fillStyle = 'rgba(10,20,14,0.72)';
+  ctx.beginPath(); ctx.roundRect(W - 252, 13, 234, 50, 9); ctx.fill();
+  ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'right';
+  ctx.fillText('DAY ' + Math.min(s.day, BH.DAYS_TO_SURVIVE) + ' / ' + BH.DAYS_TO_SURVIVE, W - 28, 35);
+  ctx.fillStyle = night ? '#9fc2ff' : '#fff3c4'; ctx.font = 'bold 12px system-ui';
+  ctx.fillText((night ? 'Night' : BH.phaseName(s)) + (s.raining ? ' · Monsoon rain' : '') + (s.flood > 0.25 ? ' · RIVER RISING' : ''), W - 28, 54);
+  // title chip
+  ctx.fillStyle = 'rgba(10,20,14,0.55)';
+  ctx.beginPath(); ctx.roundRect(W / 2 - 118, 12, 236, 26, 8); ctx.fill();
+  ctx.fillStyle = '#eaffea'; ctx.font = 'bold 14px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('B A M B O O   H O L L O W', W / 2, 30);
 
-// Jagged lightning bolt from sky point to ground point.
-export function drawBolt(ctx, x0, y0, x1, y1, seed) {
-  ctx.save();
-  ctx.strokeStyle = '#efe6ff'; ctx.lineWidth = 4;
-  ctx.shadowColor = '#a78bfa'; ctx.shadowBlur = 22;
-  ctx.beginPath(); ctx.moveTo(x0, y0);
-  const segs = 9;
-  for (let i = 1; i < segs; i++) {
-    const f = i / segs;
-    const jx = (Math.sin(seed * 13.7 + i * 2.4) * 26) * (1 - f * 0.4);
-    ctx.lineTo(x0 + (x1 - x0) * f + jx, y0 + (y1 - y0) * f);
+  // inventory strip
+  const keys = ['shoot', 'pole', 'stone', 'ginger', 'vine'];
+  const iw = 92, ih = 44, ix = 18, iy = H - ih - 16;
+  ctx.fillStyle = 'rgba(10,20,14,0.72)';
+  ctx.beginPath(); ctx.roundRect(ix - 6, iy - 20, keys.length * iw + 12, ih + 26, 9); ctx.fill();
+  ctx.fillStyle = '#cfe8cf'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('INVENTORY', ix + 2, iy - 7);
+  keys.forEach(function (k, i) {
+    const x = ix + i * iw;
+    ctx.fillStyle = 'rgba(255,255,255,0.10)';
+    ctx.beginPath(); ctx.roundRect(x, iy, iw - 8, ih, 7); ctx.fill();
+    ctx.fillStyle = ITEM_COLOR[k]; ctx.font = 'bold 17px system-ui';
+    ctx.fillText(String(p.inv[k]), x + 9, iy + 21);
+    ctx.fillStyle = '#e6f2e6'; ctx.font = '11px system-ui';
+    ctx.fillText(ITEM_LABEL[k], x + 9, iy + 37);
+  });
+  if (p.hasAxe) {
+    ctx.fillStyle = '#dfe3e6'; ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'right';
+    ctx.fillText('STONE AXE equipped', W - 20, H - 22);
   }
-  ctx.lineTo(x1, y1); ctx.stroke();
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.shadowBlur = 0;
-  ctx.stroke();
-  ctx.restore();
-}
+
+  // contextual prompt
+  ctx.textAlign = 'center';
+  if (!s.craftOpen && !s.over) {
+    let prompt = '';
+    if (s.gatherTarget) prompt = 'Hold E — gather ' + (s.gatherTarget.type === 'poleBamboo' ? 'bamboo pole' : s.gatherTarget.type);
+    const barrel = BH.nearestStructure(s, 'barrel', 56);
+    if (barrel && barrel.water > 0.5) prompt = 'F — drink rainwater (+health)';
+    if (prompt) {
+      ctx.fillStyle = 'rgba(10,20,14,0.78)';
+      const wdt = ctx.measureText(prompt).width + 30;
+      ctx.font = 'bold 14px system-ui';
+      const w2 = ctx.measureText(prompt).width + 34;
+      ctx.beginPath(); ctx.roundRect(W / 2 - w2 / 2, H - 118, w2, 28, 8); ctx.fill();
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(prompt, W / 2, H - 99);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '12px system-ui';
+    ctx.fillText('WASD move · E gather · R eat shoot · Q plant shoot · C craft · Space poke boar', W / 2, H - 8 - 62);
+  }
+
+  // message toast
+  if (s.msgT > 0 && s.msg) {
+    ctx.font = 'bold 15px system-ui';
+    const w2 = ctx.measureText(s.msg).width + 36;
+    ctx.fillStyle = 'rgba(10,20,14,0.82)';
+    ctx.beginPath(); ctx.roundRect(W / 2 - w2 / 2, 52, w2, 30, 9); ctx.fill();
+    ctx.fillStyle = '#fff7dd'; ctx.textAlign = 'center';
+    ctx.fillText(s.msg, W / 2, 72);
+  }
+
+  // hit flash
+  if (s.hitFlash > 0) {
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
+    g.addColorStop(0, 'rgba(255,30,10,0)');
+    g.addColorStop(1, 'rgba(255,30,10,' + (0.5 * s.hitFlash) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  if (p.inWater && BH.isNight(s)) {
+    ctx.fillStyle = 'rgba(70,150,210,0.16)'; ctx.fillRect(0, 0, W, H);
+  }
+
+  if (s.craftOpen) BH.drawCraft(ctx, s, W, H);
+  if (s.over) {
+    ctx.fillStyle = 'rgba(4,10,8,0.72)'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = s.won ? '#b8f0c0' : '#ff9a86';
+    ctx.font = 'bold 44px system-ui';
+    ctx.fillText(s.won ? 'YOU SURVIVED THE MONSOON' : 'THE HOLLOW PREVAILS', W / 2, H / 2 - 18);
+    ctx.fillStyle = '#fff'; ctx.font = '17px system-ui';
+    ctx.fillText(s.won ? 'Six days in Bamboo Hollow — the river spares you.' : 'You fell on day ' + s.day + '. The bamboo keeps growing.', W / 2, H / 2 + 20);
+    ctx.font = '13px system-ui'; ctx.fillStyle = '#cfe8cf';
+    ctx.fillText('Reload the page to play again', W / 2, H / 2 + 48);
+  }
+};
+
+BH.drawCraft = function (ctx, s, W, H) {
+  const pw = 430, ph = 356, px = W - pw - 22, py = 84;
+  ctx.fillStyle = 'rgba(12,24,16,0.94)';
+  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = '#8fce6e'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 12); ctx.stroke();
+  ctx.fillStyle = '#ffe9a8'; ctx.font = 'bold 17px system-ui'; ctx.textAlign = 'left';
+  ctx.fillText('CRAFTING — bamboo & stone', px + 18, py + 30);
+  ctx.fillStyle = '#cfe8cf'; ctx.font = '12px system-ui';
+  ctx.fillText('Up/Down choose · Enter build · C close', px + 18, py + 50);
+  BH.RECIPES.forEach(function (r, i) {
+    const y = py + 68 + i * 46;
+    const sel = i === s.craftSel;
+    const afford = BH.canAfford(s, r);
+    ctx.fillStyle = sel ? 'rgba(143,206,110,0.25)' : 'rgba(255,255,255,0.06)';
+    ctx.beginPath(); ctx.roundRect(px + 12, y, pw - 24, 40, 8); ctx.fill();
+    ctx.fillStyle = afford ? '#ffffff' : '#9aa79a'; ctx.font = 'bold 14px system-ui';
+    ctx.fillText((sel ? '▶ ' : '  ') + r.name, px + 22, y + 17);
+    ctx.font = '11.5px system-ui'; ctx.fillStyle = afford ? '#ffe9a8' : '#c96f5a';
+    const cost = Object.keys(r.cost).map(function (k) { return ITEM_LABEL[k] + ' ' + (s.player.inv[k] || 0) + '/' + r.cost[k]; }).join(' · ');
+    ctx.fillText(cost + '   — ' + r.desc, px + 22, y + 33);
+  });
+};
